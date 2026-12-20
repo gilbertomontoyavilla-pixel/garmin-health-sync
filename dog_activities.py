@@ -82,19 +82,24 @@ def classify(activity):
     return None
 
 
+def _type_list(activity_types):
+    if isinstance(activity_types, dict):
+        activity_types = next(
+            (v for v in activity_types.values() if isinstance(v, list)), []
+        )
+    return [item for item in activity_types or [] if isinstance(item, dict)]
+
+
+def _type_key(item):
+    # La API personal usa "key"; Garmin Connect completo usa "typeKey".
+    return str(item.get("typeKey") or item.get("key") or "").lower()
+
+
 def find_dog_types(activity_types):
     """Busca en la lista de tipos de Garmin los de caminar/correr con perro."""
-    if isinstance(activity_types, dict):
-        for key in ("activityTypes", "types", "data"):
-            if isinstance(activity_types.get(key), list):
-                activity_types = activity_types[key]
-                break
-
     found = {}
-    for item in activity_types or []:
-        if not isinstance(item, dict):
-            continue
-        key = str(item.get("typeKey") or "").lower()
+    for item in _type_list(activity_types):
+        key = _type_key(item)
         if "dog" not in key:
             continue
         if "walk" in key:
@@ -105,20 +110,15 @@ def find_dog_types(activity_types):
 
 
 def _available_type_keys(activity_types):
-    if isinstance(activity_types, dict):
-        activity_types = next(
-            (v for v in activity_types.values() if isinstance(v, list)), []
-        )
     return sorted(
-        str(item.get("typeKey"))
-        for item in activity_types or []
-        if isinstance(item, dict) and item.get("typeKey")
+        {_type_key(item) for item in _type_list(activity_types)} - {""}
     )
 
 
 def retype_dog_activities(activities, activity_types):
     """Detecta las actividades con perros y, si se permite, cambia su tipo."""
     dry_run = os.environ.get("DOG_RETYPE_DRY_RUN", "true").lower() != "false"
+    labels = {"walk": "caminata con perros", "run": "carrera con perros"}
 
     candidates = []
     for activity in activities:
@@ -133,27 +133,29 @@ def retype_dog_activities(activities, activity_types):
         return
 
     dog_types = find_dog_types(activity_types)
-    missing = {kind for _, kind in candidates} - set(dog_types)
-    if missing:
-        logger.warning(
-            "Perros: Garmin no devolvió los tipos %s. No se cambia nada. "
-            "Tipos disponibles: %s",
-            ", ".join(sorted(missing)),
-            ", ".join(_available_type_keys(activity_types)),
-        )
-        return
 
     for activity, kind in candidates:
-        target = dog_types[kind]
+        target = dog_types.get(kind)
         logger.info(
-            "Perros: %s %s '%s' (%s) -> %s%s",
+            "Perros: %s %s '%s' (%s) -> %s: %s%s",
             activity.get("startTimeLocal"),
             activity.get("activityId"),
             activity.get("activityName"),
             (activity.get("activityType") or {}).get("typeKey"),
-            target.get("typeKey"),
+            labels[kind],
+            _type_key(target) if target else "SIN TIPO EN GARMIN",
             " [modo prueba, sin cambios]" if dry_run else "",
         )
+
+    missing = {kind for _, kind in candidates} - set(dog_types)
+    if missing:
+        logger.warning(
+            "Perros: Garmin no devolvió tipo para %s. No se cambia nada. "
+            "Tipos disponibles: %s",
+            ", ".join(labels[k] for k in sorted(missing)),
+            ", ".join(_available_type_keys(activity_types)),
+        )
+        return
 
     if dry_run:
         return
@@ -171,12 +173,20 @@ def retype_dog_activities(activities, activity_types):
     garmin = Garmin(email, password)
     garmin.login()
 
+    # La lista completa de Garmin Connect trae typeId y parentTypeId,
+    # que hacen falta para cambiar el tipo.
+    full_types = find_dog_types(garmin.get_activity_types())
+
     for activity, kind in candidates:
-        target = dog_types[kind]
-        if target.get("typeId") is None or target.get("parentTypeId") is None:
+        target = full_types.get(kind)
+        if (
+            not target
+            or target.get("typeId") is None
+            or target.get("parentTypeId") is None
+        ):
             logger.warning(
-                "Perros: el tipo %s no trae typeId/parentTypeId; se omite %s",
-                target.get("typeKey"),
+                "Perros: sin typeId/parentTypeId para %s; se omite %s",
+                labels[kind],
                 activity.get("activityId"),
             )
             continue
