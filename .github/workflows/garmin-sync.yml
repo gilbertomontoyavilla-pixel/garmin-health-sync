@@ -42,8 +42,8 @@ jobs:
           SUPABASE_URL: ${{ secrets.SUPABASE_URL }}
           SUPABASE_SERVICE_ROLE_KEY: ${{ secrets.SUPABASE_SERVICE_ROLE_KEY }}
           # Asociar a Jack y Miel las salidas de "Walk/Run with dogs".
-          # Mientras valga "true" solo se listan los cambios en el log.
-          DOG_RETYPE_DRY_RUN: ${{ vars.DOG_RETYPE_DRY_RUN || 'true' }}
+          # Con "true" (variable DOG_RETYPE_DRY_RUN) solo se listan los cambios.
+          DOG_RETYPE_DRY_RUN: ${{ vars.DOG_RETYPE_DRY_RUN || 'false' }}
           GARMIN_EMAIL: ${{ secrets.GARMIN_EMAIL }}
           GARMIN_PASSWORD: ${{ secrets.GARMIN_PASSWORD }}
           # Solo al lanzarlo a mano; en el horario van vacías.
