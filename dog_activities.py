@@ -1,6 +1,7 @@
 """Asocia a Jack y Miel las salidas grabadas con los perfiles de perros.
 
-En el reloj hay dos perfiles: "Caminar con perros" y "Correr con perros".
+En el reloj hay dos perfiles: "Walk with dogs" y "Run with dogs" (también
+se aceptan "Caminar con perros" y "Correr con perros").
 Cuando una actividad viene de uno de ellos (su nombre lo menciona), se le
 asocian los perfiles de perro de Jack y Miel en Garmin Connect, para que
 aparezca con perro. El tipo de actividad (caminata o carrera) no se cambia.
@@ -16,7 +17,13 @@ import unicodedata
 logger = logging.getLogger("garmin-sync.dogs")
 
 # Nombres de los perfiles del reloj (sin tildes, en minúsculas).
-DOG_PROFILE_NAMES = ("caminar con perros", "correr con perros")
+# "with dog" cubre "Walk with dogs" y "Run with dogs" (y en singular).
+DOG_PROFILE_NAMES = (
+    "walk with dog",
+    "run with dog",
+    "caminar con perros",
+    "correr con perros",
+)
 
 # Perros que se asocian, por su nombre en Garmin Connect.
 DOG_NAMES = ("jack", "miel")
