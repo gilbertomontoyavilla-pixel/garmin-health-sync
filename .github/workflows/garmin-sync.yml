@@ -32,7 +32,7 @@ jobs:
           GARMIN_API_KEY: ${{ secrets.GARMIN_API_KEY }}
           SUPABASE_URL: ${{ secrets.SUPABASE_URL }}
           SUPABASE_SERVICE_ROLE_KEY: ${{ secrets.SUPABASE_SERVICE_ROLE_KEY }}
-          # Cambio de tipo a "Walk/Run with Dog" en Garmin Connect.
+          # Asociar a Jack y Miel las salidas de "Caminar/Correr con perros".
           # Mientras valga "true" solo se listan los cambios en el log.
           DOG_RETYPE_DRY_RUN: ${{ vars.DOG_RETYPE_DRY_RUN || 'true' }}
           GARMIN_EMAIL: ${{ secrets.GARMIN_EMAIL }}

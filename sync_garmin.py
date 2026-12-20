@@ -5,13 +5,13 @@ from datetime import date, datetime, timedelta, timezone
 from collections import defaultdict
 
 from supabase import create_client
-from dog_activities import retype_dog_activities
+from dog_activities import tag_dog_activities
 from garmin_personal_api import (
     GarminPersonalApiClient,
     PersonalApiAuthenticator,
 )
 
-SYNC_CODE_VERSION = "2026-12-20-v3"
+SYNC_CODE_VERSION = "2026-12-20-v4"
 
 logging.basicConfig(
     level=logging.INFO,
@@ -233,15 +233,12 @@ def main():
                     record_type,
                 )
 
-        # Reclasificar las salidas con Jack y Miel. Un fallo aquí no
-        # debe impedir que se guarden los datos en Supabase.
+        # Asociar a Jack y Miel las salidas de los perfiles con perros.
+        # Un fallo aquí no debe impedir que se guarden los datos en Supabase.
         try:
-            retype_dog_activities(
-                fetched_activities,
-                garmin.get_activity_types(),
-            )
+            tag_dog_activities(fetched_activities)
         except Exception:
-            logger.exception("Error reclasificando actividades con perros")
+            logger.exception("Error asociando perros a las actividades")
 
     # 5. Validar los resultados
     if not records:
