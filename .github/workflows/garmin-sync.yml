@@ -3,6 +3,15 @@ name: Garmin Health Sync
 
 on:
   workflow_dispatch:
+    inputs:
+      rename_activity_id:
+        description: "Id de la actividad a renombrar (vacío: no renombra)"
+        required: false
+        default: ""
+      rename_activity_to:
+        description: "Nombre nuevo para esa actividad"
+        required: false
+        default: ""
   schedule:
     - cron: "0 */6 * * *"
 
@@ -37,4 +46,7 @@ jobs:
           DOG_RETYPE_DRY_RUN: ${{ vars.DOG_RETYPE_DRY_RUN || 'true' }}
           GARMIN_EMAIL: ${{ secrets.GARMIN_EMAIL }}
           GARMIN_PASSWORD: ${{ secrets.GARMIN_PASSWORD }}
+          # Solo al lanzarlo a mano; en el horario van vacías.
+          RENAME_ACTIVITY_ID: ${{ inputs.rename_activity_id }}
+          RENAME_ACTIVITY_TO: ${{ inputs.rename_activity_to }}
         run: python sync_garmin.py

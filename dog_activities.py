@@ -125,3 +125,49 @@ def tag_dog_activities(activities):
         # Conserva otros perros que ya estuvieran asociados.
         garmin.set_activity_dogs(activity_id, [*current, *wanted])
         logger.info("Perros: Jack y Miel asociados a %s", activity_id)
+
+
+def rename_requested_activity():
+    """Renombra una actividad si se pidió al lanzar el workflow a mano.
+
+    Usa RENAME_ACTIVITY_ID y RENAME_ACTIVITY_TO. Si van vacías, no hace nada.
+    Solo cambia el nombre: ni el tipo ni los perros.
+    """
+    activity_id = (os.environ.get("RENAME_ACTIVITY_ID") or "").strip()
+    new_name = (os.environ.get("RENAME_ACTIVITY_TO") or "").strip()
+
+    if not activity_id and not new_name:
+        return
+    if not activity_id.isdigit() or not new_name:
+        logger.warning(
+            "Renombrar: hacen falta un id numérico y un nombre; no se cambia nada"
+        )
+        return
+
+    email = os.environ.get("GARMIN_EMAIL")
+    password = os.environ.get("GARMIN_PASSWORD")
+    if not email or not password:
+        logger.warning(
+            "Renombrar: faltan GARMIN_EMAIL/GARMIN_PASSWORD; no se cambia nada"
+        )
+        return
+
+    from garminconnect import Garmin
+
+    garmin = Garmin(email, password)
+    garmin.login()
+
+    before = (garmin.get_activity(activity_id) or {}).get("activityName")
+    garmin.set_activity_name(activity_id, new_name)
+    after = (garmin.get_activity(activity_id) or {}).get("activityName")
+
+    if after == new_name:
+        logger.info(
+            "Renombrar: actividad %s cambió de '%s' a '%s'",
+            activity_id, before, after,
+        )
+    else:
+        logger.warning(
+            "Renombrar: actividad %s quedó como '%s' (se pidió '%s')",
+            activity_id, after, new_name,
+        )

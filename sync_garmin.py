@@ -5,13 +5,13 @@ from datetime import date, datetime, timedelta, timezone
 from collections import defaultdict
 
 from supabase import create_client
-from dog_activities import tag_dog_activities
+from dog_activities import rename_requested_activity, tag_dog_activities
 from garmin_personal_api import (
     GarminPersonalApiClient,
     PersonalApiAuthenticator,
 )
 
-SYNC_CODE_VERSION = "2026-12-20-v4"
+SYNC_CODE_VERSION = "2026-12-20-v5"
 
 logging.basicConfig(
     level=logging.INFO,
@@ -87,6 +87,13 @@ def main():
             "payload": payload,
             "synced_at": datetime.now(timezone.utc).isoformat(),
         })
+
+    # Renombrar una actividad si se pidió al lanzar el workflow a mano.
+    # Va antes de consultar las actividades para que el cambio ya se vea.
+    try:
+        rename_requested_activity()
+    except Exception:
+        logger.exception("Error renombrando la actividad pedida")
 
     # 3. Autenticación con Garmin
     logger.info("Autenticando con Garmin...")
