@@ -5,12 +5,13 @@ from datetime import date, datetime, timedelta, timezone
 from collections import defaultdict
 
 from supabase import create_client
+from dog_activities import retype_dog_activities
 from garmin_personal_api import (
     GarminPersonalApiClient,
     PersonalApiAuthenticator,
 )
 
-SYNC_CODE_VERSION = "2026-11-03-v2"
+SYNC_CODE_VERSION = "2026-12-20-v3"
 
 logging.basicConfig(
     level=logging.INFO,
@@ -76,6 +77,7 @@ def main():
     end_date = today.isoformat()
 
     records = []
+    fetched_activities = []
 
     def add_record(record_type, record_date, payload):
         """Añade un registro con la clave de conflicto de Supabase."""
@@ -159,6 +161,8 @@ def main():
                 if isinstance(result, list):
 
                     if record_type == "activities":
+                        fetched_activities = result
+
                         # Conservar todas las actividades del mismo día
                         # en un único registro por fecha.
                         activities_by_date = defaultdict(list)
@@ -228,6 +232,16 @@ def main():
                     "Error consultando %s",
                     record_type,
                 )
+
+        # Reclasificar las salidas con Jack y Miel. Un fallo aquí no
+        # debe impedir que se guarden los datos en Supabase.
+        try:
+            retype_dog_activities(
+                fetched_activities,
+                garmin.get_activity_types(),
+            )
+        except Exception:
+            logger.exception("Error reclasificando actividades con perros")
 
     # 5. Validar los resultados
     if not records:
